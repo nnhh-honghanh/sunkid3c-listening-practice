@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listening Practice – Humitas</title>
+<style>
+:root{--navy:#173d67;--blue:#2563eb;--bg:#f3f6fa;--line:#dce4ee;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#172033;line-height:1.5}
+.wrap{max-width:850px;margin:28px auto;padding:0 16px}
+header{background:var(--navy);color:white;padding:25px 28px;border-radius:18px 18px 0 0}
+header h1{margin:0;font-size:26px}header p{margin:6px 0 0;color:#dbeafe}
+main{background:white;padding:24px 28px;border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px;box-shadow:0 8px 28px #18324b12}
+.fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+input[type=text]{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font-size:15px}
+.audio{margin:22px 0;padding:17px;background:#f1f5f9;border-radius:12px}audio{width:100%;margin-top:8px}
+.q{padding:17px 0;border-bottom:1px solid #e8edf3}.q h3{font-size:16px;margin:0 0 10px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:9px;margin:7px 0;cursor:pointer}
+.opt:has(input:checked){border-color:var(--blue);background:#eff6ff}.opt input{margin-top:4px;accent-color:var(--blue)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+button{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#e8eef6;color:#173d67}
+#result{display:none;margin-top:20px;padding:18px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe}
+.small{font-size:13px;color:var(--muted)}.progress{height:7px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-top:8px}.bar{height:100%;width:0;background:#16a36a}
+@media(max-width:600px){.fieldrow{grid-template-columns:1fr}header,main{padding:20px}}
+</style></head>
+<body><div class="wrap"><header><h1>LISTENING PRACTICE</h1><p>Listening Test · Humitas</p></header>
+<main>
+<p><strong>Listen and choose the correct answer A, B or C.</strong></p>
+<div class="fieldrow"><div><label for="student">Student's name</label><input id="student" type="text" placeholder="Enter your full name"></div><div><label for="className">Class</label><input id="className" type="text" placeholder="Enter your class"></div></div>
+<div class="audio"><strong>Audio – Listening 78</strong><audio controls preload="metadata"><source src="listening-78.mp3" type="audio/mpeg">Your browser does not support audio playback.</audio><div class="small">You can play, pause and replay the audio while answering.</div></div>
+<div id="questions"></div>
+<div class="small" id="progressText">0 of 10 questions answered</div><div class="progress"><div class="bar" id="bar"></div></div>
+<div class="actions"><button class="primary" id="submit">Submit answers</button><button class="secondary" id="reset" type="button">Reset</button><button class="secondary" id="csv" type="button" style="display:none">Download result (CSV)</button></div>
+<div id="result" aria-live="polite"></div>
+<p class="small">Demo version: results are calculated in this browser. To collect submissions from all students in one teacher dashboard or Google Sheet, the site needs to be connected to a shared database or Google Apps Script endpoint.</p>
+</main></div>
+<script>
+const GOOGLE_APPS_SCRIPT_URL = 'PASTE_YOUR_DEPLOYED_WEB_APP_URL_HERE';
+const questions=[["Who grows corn?", ["Daniela's uncle", "Daniela's father", "Daniela's grandfather"], "A"], ["Who goes to the farm together?", ["Daniela and her friends", "Daniela's family", "Daniela and her cousins"], "B"], ["Who picks the corn?", ["Daniela's family", "Daniela's uncle", "Daniela's grandparents"], "A"], ["Who takes the corn home?", ["Daniela's aunties", "Daniela's cousins", "Daniela's family"], "C"], ["Who makes the corn cakes together?", ["Daniela, her mom, her aunties and her cousins", "Daniela and her grandparents", "Daniela and her friends"], "A"], ["Who eats the corn cakes together?", ["Daniela's friends", "All the family", "Daniela's neighbours"], "B"], ["Who often eat humitas for breakfast?", ["Daniela's parents", "Daniela's cousins", "Daniela's grandparents"], "C"], ["Who has got a farm?", ["Daniela's uncle", "Daniela's father", "Daniela's grandfather"], "A"], ["Who talks and makes corn cakes at home?", ["Daniela and her friends", "Daniela, her mom, her aunties and her cousins", "Daniela and her grandparents"], "B"], ["Who likes humitas?", ["James", "Daniela", "Daniela's uncle"], "B"]];
+const letters=['A','B','C'];
+const root=document.getElementById('questions');
+questions.forEach((q,i)=>{
+ const section=document.createElement('section');section.className='q';
+ const h=document.createElement('h3');h.textContent=(i+1)+'. '+q[0];section.appendChild(h);
+ q[1].forEach((option,j)=>{
+  const lab=document.createElement('label');lab.className='opt';
+  const radio=document.createElement('input');radio.type='radio';radio.name='q'+i;radio.value=letters[j];radio.addEventListener('change',updateProgress);
+  const span=document.createElement('span');span.textContent=letters[j]+'. '+option;
+  lab.append(radio,span);section.appendChild(lab);
+ });
+ root.appendChild(section);
+});
+function updateProgress(){
+ const n=questions.filter((q,i)=>document.querySelector('input[name="q'+i+'"]:checked')).length;
+ document.getElementById('progressText').textContent=n+' of 10 questions answered';
+ document.getElementById('bar').style.width=(n*10)+'%';
+}
+let latest=null;
+document.getElementById('submit').addEventListener('click',()=>{
+ const name=document.getElementById('student').value.trim(), cls=document.getElementById('className').value.trim();
+ if(!name||!cls){alert("Please enter your name and class before submitting.");return;}
+ const answers=questions.map((q,i)=>{const el=document.querySelector('input[name="q'+i+'"]:checked');return el?el.value:'';});
+ const unanswered=answers.filter(x=>!x).length;
+ if(unanswered && !confirm('You have '+unanswered+' unanswered question(s). Submit anyway?'))return;
+ const score=answers.reduce((s,a,i)=>s+(a===questions[i][2]?1:0),0);
+ latest={name,cls,score,total:10,answers,submitted:new Date().toLocaleString()};
+ const result=document.getElementById('result');result.style.display='block';
+ result.innerHTML='<h2 style="margin:0 0 8px">Your result: '+score+'/10</h2><p style="margin:0">Thank you, '+escapeHtml(name)+'. Your answers have been checked.</p><p class="small" id="saveStatus">Sending your result to your teacher...</p>';
+ document.getElementById('csv').style.display='inline-block';
+ result.scrollIntoView({behavior:'smooth',block:'center'});
+ if (GOOGLE_APPS_SCRIPT_URL === 'PASTE_YOUR_DEPLOYED_WEB_APP_URL_HERE') {
+   document.getElementById('saveStatus').textContent='Demo mode: results are not yet sent to Google Sheets. Add your Apps Script Web App URL to activate online submissions.';
+ } else {
+   const payload={testTitle:'Listening Practice – Humitas',studentName:name,className:cls,score:score,total:10,answers:answers,submittedAt:new Date().toISOString()};
+   fetch(GOOGLE_APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+    .then(()=>{document.getElementById('saveStatus').textContent='Submission sent. Please check with your teacher if needed.';})
+    .catch(()=>{document.getElementById('saveStatus').textContent='Could not send the result. Please inform your teacher.';});
+ }
+});
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('reset').addEventListener('click',()=>{
+ if(!confirm('Clear all answers and start again?'))return;
+ document.querySelectorAll('input[type=radio]').forEach(x=>x.checked=false);
+ document.getElementById('student').value='';document.getElementById('className').value='';
+ document.getElementById('result').style.display='none';document.getElementById('csv').style.display='none';latest=null;updateProgress();
+});
+document.getElementById('csv').addEventListener('click',()=>{
+ if(!latest)return;
+ const row=[['Student','Class','Score','Total','Answers','Submitted'],[latest.name,latest.cls,latest.score,latest.total,latest.answers.join(' '),latest.submitted]];
+ const csv=row.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='humitas-listening-result.csv';a.click();URL.revokeObjectURL(url);
+});
+</script></body></html>
